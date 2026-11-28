@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://seprinca.net
+Sitemap: https://www.seprinca.net/sitemap.xml
