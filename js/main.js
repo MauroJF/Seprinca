@@ -1,9 +1,14 @@
-/* SEPRINCA C.A. — Interacciones del sitio (JavaScript sin dependencias) */
+/* SEPRINCA C.A. — Interacciones del sitio (JavaScript sin dependencias propias; el envío usa EmailJS) */
 (function () {
   'use strict';
 
   var WHATSAPP = '584242318767';
   var TIEMPO_MINIMO_MS = 3000; // Un envío en menos de 3 s se considera de un robot
+
+  // EmailJS: copie estos tres valores desde su cuenta en emailjs.com
+  var EMAILJS_PUBLIC_KEY = 'MhcmJeRbmfrTN-UPk';
+  var EMAILJS_SERVICE_ID = 'service_frm8glo';
+  var EMAILJS_TEMPLATE_ID = 'template_hxzme4m';
 
   /* ---------- Sectores (pestañas) ---------- */
   var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
@@ -91,6 +96,14 @@
     return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(lineas.join('\n'));
   }
 
+  // EmailJS está listo solo si cargó el SDK y se pusieron las tres claves reales
+  function emailjsListo() {
+    return typeof emailjs !== 'undefined' &&
+      EMAILJS_PUBLIC_KEY && EMAILJS_PUBLIC_KEY !== 'TU_PUBLIC_KEY' &&
+      EMAILJS_SERVICE_ID && EMAILJS_SERVICE_ID !== 'TU_SERVICE_ID' &&
+      EMAILJS_TEMPLATE_ID && EMAILJS_TEMPLATE_ID !== 'TU_TEMPLATE_ID';
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     error.hidden = true;
@@ -112,25 +125,23 @@
       mensaje: form.elements.mensaje.value.trim()
     };
 
-    var endpoint = (form.getAttribute('data-endpoint') || '').trim();
-
-    // Sin servicio de envío configurado: se abre WhatsApp con la solicitud ya escrita.
-    if (!endpoint) {
+    // Sin EmailJS configurado: se abre WhatsApp con la solicitud ya escrita.
+    if (!emailjsListo()) {
       window.open(mensajeWhatsApp(datos), '_blank', 'noopener');
       mostrarGracias();
       return;
     }
 
-    // Con servicio configurado (Formspree o servidor propio): envío por POST.
+    // Con EmailJS: los campos del formulario (nombre, telefono, ciudad, correo, empresa, mensaje)
+    // llegan a la plantilla como {{nombre}}, {{telefono}}, etc.
     botonEnviar.disabled = true;
-    var cuerpo = new FormData(form);
-    cuerpo.append('origen', 'Formulario web seprinca.net');
-    fetch(endpoint, { method: 'POST', body: cuerpo, headers: { Accept: 'application/json' } })
-      .then(function (respuesta) {
-        if (!respuesta.ok) throw new Error('Error ' + respuesta.status);
+    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    emailjs.sendForm(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, form)
+      .then(function () {
         mostrarGracias();
       })
-      .catch(function () {
+      .catch(function (err) {
+        console.error('Error EmailJS:', err);
         error.hidden = false;
       })
       .then(function () {
